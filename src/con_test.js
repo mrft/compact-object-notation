@@ -79,6 +79,10 @@ Deno.test("[parse]", async (t) => {
 
     const plainText = "plain text with |: and other funny tokens like ``` that you'd associate with CON syntax";
     strictEqual(parse(plainText), plainText);
+
+    // Should this be a comment, or not? I guess it should?
+    // Or not, because if we are 'inside the string' (like when inside ```) it should just keep reading
+    // strictEqual(parse(plainText + " |# plus a comment"), plainText);
   });
 });
 

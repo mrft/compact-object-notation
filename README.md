@@ -10,6 +10,11 @@ objects, arrays, matrices, and scalar values.
   :name: Kermit The Frog
   :active: |true|
   :roles: |: admin user :|
+  :2D array:  ||:
+                1      2       3
+                a      b       c
+                |true| |false| |null|
+              :||
 ::|
 ```
 
@@ -33,17 +38,77 @@ CON uses pipe-based delimiters instead of square brackets. Square brackets are
 ordinary data characters, so bracketed text can be included without being
 interpreted as CON structure.
 
-## Comments
+## Syntax
 
-> TODO not implemented yet
+| Sequence                              | Meaning                                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `\|:` / `:\|`                         | Start and end an array.                                                                   |
+| `\|::` / `::\|`                       | Start and end an object.                                                                  |
+| `:key:`                               | Delimit a key in an object.                                                               |
+| `\|\|:` / `:\|\|`                     | Start and end a 2D array or matrix.                                                       |
+| `\|true\|` / `\|false\|` / `\|null\|` | Boolean and null literals.                                                                |
+| <code>`</code>                        | Delimit a single-line backtick string.                                                    |
+| <code>``</code>                       | Write an empty backtick string.                                                           |
+| <code>```</code>                      | Start and end a block string.                                                             |
+| `\|#`                                 | Start a comment that runs until the end of the line (currently TODO).                     |
+| `\|\|::` / `::\|\|`                   | Planned start and end delimiters for a table (not implemented yet).                       |
+| <code>\n \r \t \b \f</code>           | Supported backtick-string escape sequences.                                               |
+| <code>\uXXXX</code>                   | Escape a Unicode character using exactly four hexadecimal digits.                         |
+| <code>\\</code> / <code>\`</code>     | Escape a literal backslash or backtick in a backtick string.                              |
+| whitespace                            | Separates array values, object members, matrix cells, and comments from surrounding data. |
 
-A comment that runs until the end of the line starts with ` |# ` (the spaces before and after matter!)
+### Comments (TODO)
+
+A comment that runs until the end of the line starts with `|#` (the spaces before and after matter!)
 
 ```con
 hello   |# this document is a friendly string
 ```
 
-## Objects
+### Scalar Values
+
+Wrap the boolean and null literals in vertical bars:
+
+```con
+|true| |false| |null|
+```
+
+These parse to the JavaScript values `true`, `false`, and `null`. Unwrapped
+words such as `true` are strings. JSON-style numbers are written without bars
+and parsed as numbers, including decimal and exponent forms:
+
+```con
+|: -12.5 1e3 :|
+```
+
+A leading `+`, leading zeroes on an integer, or a decimal point without
+following digits do not match the supported number syntax and remain strings.
+Numbers outside JavaScript's finite numeric range are rejected.
+
+### Arrays
+
+Arrays start with `|:` and end with `:|`. Values are separated by whitespace:
+
+```con
+|: red green blue 10 |false| :|
+```
+
+Arrays can contain nested arrays and objects:
+
+```con
+|: 1 |: 2 3 :| |:: :enabled: |true| ::| :|
+```
+
+Square brackets have no structural meaning to CON and can be used as data:
+
+```con
+|: [ payload ] :|
+```
+
+This parses to the three strings `[`, `payload`, and `]`. Bare array values are
+whitespace-delimited. Use a backtick string for a value that contains spaces.
+
+### Objects
 
 Objects start with `|::` and end with `::|`. Each member has a colon-delimited
 key followed by a value. Whitespace separates members; commas are not needed.
@@ -86,59 +151,7 @@ explicitly with an empty backtick string:
 Object values can be nested objects, arrays, strings, or bare values. Duplicate
 object keys are rejected.
 
-## Arrays
-
-Arrays start with `|:` and end with `:|`. Values are separated by whitespace:
-
-```con
-|: red green blue 10 |false| :|
-```
-
-Arrays can contain nested arrays and objects:
-
-```con
-|: 1 |: 2 3 :| |:: :enabled: |true| ::| :|
-```
-
-Square brackets have no structural meaning to CON and can be used as data:
-
-```con
-|: [ payload ] :|
-```
-
-This parses to the three strings `[`, `payload`, and `]`. Bare array values are
-whitespace-delimited. Use a backtick string for a value that contains spaces.
-
-## Scalar Values
-
-Wrap the boolean and null literals in vertical bars:
-
-```con
-|true| |false| |null|
-```
-
-These parse to the JavaScript values `true`, `false`, and `null`. Unwrapped
-words such as `true` are strings. JSON-style numbers are written without bars
-and parsed as numbers, including decimal and exponent forms:
-
-```con
-|: -12.5 1e3 :|
-```
-
-A leading `+`, leading zeroes on an integer, or a decimal point without
-following digits do not match the supported number syntax and remain strings.
-Numbers outside JavaScript's finite numeric range are rejected.
-
-## Stringifying
-
-`stringify(value)` writes nested arrays and objects, booleans, null, numbers,
-and strings in CON syntax. Unambiguous strings are written without quotes;
-strings that could be mistaken for syntax or numbers use escaped backticks. Like
-`JSON.stringify`, undefined object properties are omitted, unsupported array
-entries and non-finite numbers become `null`, and circular values and BigInts
-throw. It returns `undefined` for an unsupported root value.
-
-## Backtick Strings
+### Backtick Strings
 
 Single backticks delimit a string and preserve spaces, including spaces at the
 beginning and end. Use two backticks for an empty string:
@@ -155,7 +168,7 @@ Supported escapes are:
 
 `\uXXXX` uses exactly four hexadecimal digits.
 
-## Block Strings
+### Block Strings
 
 Triple backticks start a block string and must be followed by a newline. The
 closing triple backticks must be on a later line. The parser normalizes line
@@ -171,9 +184,9 @@ lines.
 
 The value of `note` is `"first line\n  indented line"`.
 
-## Matrices
+### 2D arrays & matrices
 
-Matrices start with `||:` and end with `:||`. Each line is a row, and horizontal
+2D arrays start with `||:` and end with `:||`. Each line is a row, and horizontal
 whitespace separates cells. Cells use the same value syntax, so nested objects
 and backtick strings stay together as single cells.
 
@@ -197,7 +210,7 @@ This parses to:
 ]
 ```
 
-## Tables (TODO)
+### Tables (TODO)
 
 The planned table form uses `||::` to start a table and `::||` to end it. The
 first row supplies the object keys; each following row becomes an object in an
@@ -219,6 +232,15 @@ The planned result is:
   { "name": "Grace", "age": 85, "active": false }
 ]
 ```
+
+## Stringifying
+
+`stringify(value)` writes nested arrays and objects, booleans, null, numbers,
+and strings in CON syntax. Unambiguous strings are written without quotes;
+strings that could be mistaken for syntax or numbers use escaped backticks. Like
+`JSON.stringify`, undefined object properties are omitted, unsupported array
+entries and non-finite numbers become `null`, and circular values and BigInts
+throw. It returns `undefined` for an unsupported root value.
 
 ## Development
 

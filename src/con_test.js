@@ -22,64 +22,66 @@ const objectExample = `
 
 const matrixExample = `
   ||:
-    a                       b     true
+    a                       b     true                \`and an extra value in this line\`
     1                       2     |:: :key: value ::|
     \` value with spaces \` more  |true|
     \`\` \`\` \`\`
   :||
 `;
 
-Deno.test("parses the nested object example", () => {
-  deepStrictEqual(parse(objectExample), {
-    id: 123,
-    naam: "Bert Bibber",
-    "is actief": true,
-    " sleutel met spaties voor en achter ": null,
-    " sleutel met : ": "",
-    rollen: ["admin", "gebruiker"],
-    adres: {
-      straat: "Stationsstraat 1",
-      postcode: 1850,
-      gemeente: "Grimbergen",
-      opmerking: "de\n  tofste\n  gemeente",
-    },
-    leeg: "",
-    "met gekke tekens": [
-      "/",
-      "\\",
-      '"',
-      "'",
-      '"hello"',
-      ",",
-      ".",
-      "=",
-      "~",
-      "%",
-      "*",
-      "$",
-    ],
+Deno.test("[parse]", async (t) => {
+  await t.step("parses the nested object example", () => {
+    deepStrictEqual(parse(objectExample), {
+      id: 123,
+      naam: "Bert Bibber",
+      "is actief": true,
+      " sleutel met spaties voor en achter ": null,
+      " sleutel met : ": "",
+      rollen: ["admin", "gebruiker"],
+      adres: {
+        straat: "Stationsstraat 1",
+        postcode: 1850,
+        gemeente: "Grimbergen",
+        opmerking: "de\n  tofste\n  gemeente",
+      },
+      leeg: "",
+      "met gekke tekens": [
+        "/",
+        "\\",
+        '"',
+        "'",
+        '"hello"',
+        ",",
+        ".",
+        "=",
+        "~",
+        "%",
+        "*",
+        "$",
+      ],
+    });
+  });
+
+  await t.step("parses the 2D-array example as rows and columns", () => {
+    deepStrictEqual(parse(matrixExample), [
+      ["a", "b", "true", "and an extra value in this line"],
+      [1, 2, { key: "value" }],
+      [" value with spaces ", "more", true],
+      ["", "", ""],
+    ]);
+  });
+
+  await t.step("parses bare scalar values", () => {
+    strictEqual(parse("|true|"), true);
+    strictEqual(parse("|false|"), false);
+    strictEqual(parse("|null|"), null);
+    strictEqual(parse("-12.5e2"), -1250);
+    strictEqual(parse("plain"), "plain");
   });
 });
 
-Deno.test("parses the matrix example as rows and columns", () => {
-  deepStrictEqual(parse(matrixExample), [
-    ["a", "b", "true"],
-    [1, 2, { key: "value" }],
-    [" value with spaces ", "more", true],
-    ["", "", ""],
-  ]);
-});
-
-Deno.test("parses bare scalar values", () => {
-  strictEqual(parse("|true|"), true);
-  strictEqual(parse("|false|"), false);
-  strictEqual(parse("|null|"), null);
-  strictEqual(parse("-12.5e2"), -1250);
-  strictEqual(parse("plain"), "plain");
-});
-
 Deno.test(
-  "stringifies CON values",
+  "[stringify]",
   async (t) => {
     await t.step(
       "round-trips nested values and special strings",
@@ -182,7 +184,7 @@ Deno.test(
         const con = stringify(value);
         const json = JSON.stringify(value);
 
-        console.debug(con.length / json.length * 100, "%");
+        console.debug(Math.round(100 - con.length / json.length * 100), "% saved");
         strictEqual(parse(con).length, value.length);
       },
     );

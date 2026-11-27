@@ -1,0 +1,265 @@
+{
+  function parseBareValue(text) {
+    if (text === "true") return true;
+    if (text === "false") return false;
+    if (text === "null") return null;
+    if (text === "undefined") return undefined;
+
+    // JSON-getalsyntax: geen + vooraan, geen leidende nullen,
+    // en minstens één cijfer na een decimale punt.
+    if (/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/.test(text)) {
+      var number = Number(text);
+
+      if (!Number.isFinite(number)) {
+        error("Getal valt buiten het ondersteunde bereik: " + text);
+      }
+
+      return number;
+    }
+
+    return text;
+  }
+
+  function dedentBlock(text) {
+    // Regeleinden in blokstrings worden genormaliseerd naar LF.
+    var lines = text.replace(/\r\n|\r/g, "\n").split("\n");
+
+    var nonEmptyLines = lines.filter(function(line) {
+      return /[^ \t]/.test(line);
+    });
+
+    if (nonEmptyLines.length === 0) {
+      return lines.map(function() { return ""; }).join("\n");
+    }
+
+    // Bepaal de gemeenschappelijke reeks spaties en tabs.
+    var indent = nonEmptyLines[0].match(/^[ \t]*/)[0];
+
+    for (var i = 1; i < nonEmptyLines.length; i++) {
+      var currentIndent = nonEmptyLines[i].match(/^[ \t]*/)[0];
+      var length = 0;
+
+      while (
+        length < indent.length &&
+        length < currentIndent.length &&
+        indent.charAt(length) === currentIndent.charAt(length)
+      ) {
+        length++;
+      }
+
+      indent = indent.slice(0, length);
+    }
+
+    return lines.map(function(line) {
+      // Een lege regel bevat geen betekenisvolle inspringing.
+      if (!/[^ \t]/.test(line)) return "";
+
+      return line.slice(indent.length);
+    }).join("\n");
+  }
+
+  function makeObject(pairs) {
+    var result = {};
+
+    pairs.forEach(function(pair) {
+      var key = pair[0];
+
+      if (Object.prototype.hasOwnProperty.call(result, key)) {
+        error("Dubbele objectsleutel: " + key);
+      }
+
+      // defineProperty behandelt ook "__proto__" als gewone sleutel.
+      Object.defineProperty(result, key, {
+        value: pair[1],
+        enumerable: true,
+        writable: true,
+        configurable: true
+      });
+    });
+
+    return result;
+  }
+}
+
+Start
+  = WS value:Value WS !. {
+      return value;
+    }
+
+Value
+  = Object
+  / Matrix
+  / Array
+  / BlockString
+  / BacktickString
+  / BareArrayValue
+
+Object
+  = "[:" WS1 pairs:(
+      first:Member
+      rest:(WS1 member:Member { return member; })*
+      WS1
+      {
+        return [first].concat(rest);
+      }
+    )? ":]" Boundary {
+      return makeObject(pairs || []);
+    }
+
+Member
+  = key:Key value:(
+      WS1 !(KeyStart / ObjectEnd) parsed:ObjectValue { return [true, parsed]; }
+    )? {
+      return [key, value ? value[1] : ""];
+    }
+
+Key
+  = !ObjectEnd parsed:(
+      ":" key:KeyBacktickString ":" &WS {
+        return key.trimEnd();
+      }
+    / ":" key:$((!":" .)*) ":" &WS {
+        return key;
+      }
+    ) {
+      return parsed;
+    }
+
+KeyBacktickString
+  = "`" !"`" chars:BacktickCharacter* "`" {
+      return chars.join("");
+    }
+  / "``" {
+      return "";
+    }
+
+ObjectValue
+  = Object
+  / Array
+  / BlockString
+  / BacktickString
+  / BareObjectValue
+
+BareObjectValue
+  = text:$((
+      (
+        !(WS1 (KeyStart / ObjectEnd))
+        .
+      )+
+    )) {
+      var value = text.trim();
+
+      if (value.length === 0) {
+        error("Een objectwaarde mag niet leeg zijn. Gebruik `` voor een lege string.");
+      }
+
+      return parseBareValue(value);
+    }
+
+KeyStart
+  = !ObjectEnd
+    (
+      ":" KeyBacktickString ":" &WS
+    / ":" (!":" .)* ":" &WS
+    )
+
+ObjectEnd
+  = ":]" Boundary
+
+Matrix
+  = "[[[" Newline rows:(
+      first:MatrixRow
+      rest:(Newline row:MatrixRow { return row; })*
+      {
+        return [first].concat(rest);
+      }
+    )? Newline? HWS "]]]" Boundary {
+      return rows || [];
+    }
+
+MatrixRow
+  = HWS first:MatrixCell
+    rest:(HWS1 value:MatrixCell { return value; })*
+    HWS {
+      return [first].concat(rest);
+    }
+
+MatrixCell
+  = !"]]]" value:Value {
+      return value;
+    }
+
+Array
+  = "[" WS1 values:(
+      first:Value
+      rest:(WS1 value:Value { return value; })*
+      WS1
+      {
+        return [first].concat(rest);
+      }
+    )? "]" Boundary {
+      return values || [];
+    }
+
+BareArrayValue
+  = !ReservedToken
+    text:$([^ \t\r\n\f\v]+) {
+      return parseBareValue(text);
+    }
+
+ReservedToken
+  = ("[" / "]" / "[:" / ":]") Boundary
+  / "`"
+
+BacktickString
+  = "`" !"`" chars:BacktickCharacter* "`" Boundary {
+      return chars.join("");
+    }
+  / "``" Boundary {
+      return "";
+    }
+
+BacktickCharacter
+  = "\\`"  { return "`"; }
+  / "\\\\" { return "\\"; }
+  / "\\n"  { return "\n"; }
+  / "\\r"  { return "\r"; }
+  / "\\t"  { return "\t"; }
+  / "\\b"  { return "\b"; }
+  / "\\f"  { return "\f"; }
+  / "\\u" digits:$([0-9a-fA-F]{4}) {
+      return String.fromCharCode(parseInt(digits, 16));
+    }
+  / !"\\" !"`" char:. {
+      return char;
+    }
+
+BlockString
+  = "```" Newline
+    text:$((!BlockEnd .)*)
+    BlockEnd {
+      return dedentBlock(text);
+    }
+
+BlockEnd
+  = Newline [ \t]* "```" Boundary
+
+Newline
+  = "\r\n"
+  / "\n"
+  / "\r"
+
+Boundary
+  = &([ \t\r\n\f\v] / !.)
+
+WS
+  = [ \t\r\n\f\v]*
+
+WS1
+  = [ \t\r\n\f\v]+
+
+HWS
+  = [ \t]*
+
+HWS1
+  = [ \t]+

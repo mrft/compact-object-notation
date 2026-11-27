@@ -1,0 +1,10 @@
+{
+  "imports": {
+    "peggy": "npm:peggy@4.2.0"
+  },
+  "tasks": {
+    "generate": "deno run --allow-read=src/con.peggy --allow-write=src/parser.js src/generate_parser.js",
+    "test": "deno task generate && deno test src",
+    "fmt": "deno fmt deno.json src/mod.js src/generate_parser.js src/con_test.js"
+  }
+}

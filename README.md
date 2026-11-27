@@ -1,15 +1,32 @@
 # Compact Object Notation
 
 Compact Object Notation (CON) is a whitespace-oriented notation for writing
-objects, arrays, matrices, and scalar values. The parser is built with
+objects, arrays, matrices, and scalar values.
+
+> CON uses whitespace as a natural separator, so data can be written with fewer quotes and no commas.
+
+```
+|::
+  :name: Kermit The Frog
+  :active: |true|
+  :roles: |: admin user :|
+::|
+```
+
+> Only | : \` are used, all the other characters can be freely used anywhere
+
+## Intro
+
+The parser is built with
 **PeggyJS**. Its grammar is in `src/con.peggy`; `deno task generate` compiles
-that grammar into `src/parser.js`. Import the public `parse` function from
-`src/mod.js`:
+that grammar into `src/parser.js`. Import the public `parse` and `stringify`
+functions from `src/mod.js`:
 
 ```js
-import { parse } from "./src/mod.js";
+import { parse, stringify } from "./src/mod.js";
 
 const value = parse("|:: :name: Ada Lovelace :active: |true| ::|");
+const source = stringify(value);
 ```
 
 CON uses pipe-based delimiters instead of square brackets. Square brackets are
@@ -39,7 +56,8 @@ This parses to:
 ```
 
 Unquoted key text is preserved as written between its colons, including spaces.
-Wrap a key in backticks when it contains a colon:
+Wrap a key in backticks when it contains a colon; quoted key contents, including
+trailing whitespace, are preserved:
 
 ```con
 |:: : display name : Ada
@@ -100,6 +118,15 @@ and parsed as numbers, including decimal and exponent forms:
 A leading `+`, leading zeroes on an integer, or a decimal point without
 following digits do not match the supported number syntax and remain strings.
 Numbers outside JavaScript's finite numeric range are rejected.
+
+## Stringifying
+
+`stringify(value)` writes nested arrays and objects, booleans, null, numbers,
+and strings in CON syntax. Unambiguous strings are written without quotes;
+strings that could be mistaken for syntax or numbers use escaped backticks. Like
+`JSON.stringify`, undefined object properties are omitted, unsupported array
+entries and non-finite numbers become `null`, and circular values and BigInts
+throw. It returns `undefined` for an unsupported root value.
 
 ## Backtick Strings
 

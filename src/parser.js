@@ -244,7 +244,7 @@ function peg$parse(input, options) {
       return [key, value ? value[1] : ""];
     };
   var peg$f6 = function(key) {
-        return key.trimEnd();
+        return key;
       };
   var peg$f7 = function(key) {
         return key;

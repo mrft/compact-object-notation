@@ -1,5 +1,5 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
-import { parse } from "./mod.js";
+import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
+import { parse, stringify } from "./mod.js";
 
 const objectExample = `
   |:: :id: 123 :naam: Bert Bibber :is actief: |true|
@@ -35,7 +35,7 @@ Deno.test("parses the nested object example", () => {
     naam: "Bert Bibber",
     "is actief": true,
     " sleutel met spaties voor en achter ": null,
-    " sleutel met :": "",
+    " sleutel met : ": "",
     rollen: ["admin", "gebruiker"],
     adres: {
       straat: "Stationsstraat 1",
@@ -77,3 +77,114 @@ Deno.test("parses bare scalar values", () => {
   strictEqual(parse("-12.5e2"), -1250);
   strictEqual(parse("plain"), "plain");
 });
+
+Deno.test(
+  "stringifies CON values",
+  async (t) => {
+    await t.step(
+      "round-trips nested values and special strings",
+      () => {
+        const value = {
+          "plain key ": "two words",
+          "key:with:colon": "`backticks` and \\slashes",
+          "key: ": "trailing whitespace",
+          "": "",
+          literalTokens: [
+            "|true|",
+            "|false|",
+            "|null|",
+            "|:",
+            "::|",
+            "01",
+            "1e999",
+          ],
+          controls: "line\nfeed\t\0 and lone surrogate \ud800",
+          unicode: "hello 😀",
+          negativeZero: -0,
+          nested: [{ active: true, score: 12.5 }, null],
+        };
+
+        Object.defineProperty(value, "__proto__", {
+          value: "ordinary key",
+          enumerable: true,
+        });
+
+        deepStrictEqual(parse(stringify(value)), value);
+        strictEqual(
+          stringify({ "key: ": 1 }),
+          "|:: :`key: `: 1 ::|",
+        );
+      },
+    );
+
+    await t.step(
+      "handles empty containers",
+      () => {
+        deepStrictEqual(parse(stringify({})), {});
+        deepStrictEqual(parse(stringify([])), []);
+      },
+    );
+
+    await t.step(
+      "matches JSON handling for unsupported values",
+      () => {
+        strictEqual(stringify(undefined), undefined);
+        deepStrictEqual(parse(stringify([undefined, , NaN, Infinity])), [
+          null,
+          null,
+          null,
+          null,
+        ]);
+        deepStrictEqual(
+          parse(stringify({ omitted: undefined, nonFinite: NaN })),
+          {
+            nonFinite: null,
+          },
+        );
+        strictEqual(
+          parse(stringify({
+            value: 1,
+            toJSON() {
+              return "custom";
+            },
+          })),
+          "custom",
+        );
+      },
+    );
+
+    await t.step(
+      "rejects values CON cannot represent safely",
+      () => {
+        const circular = {};
+        circular.self = circular;
+
+        throws(() => stringify(1n), TypeError);
+        throws(() => stringify(circular), TypeError);
+      },
+    );
+
+    await t.step(
+      "reports character savings over JSON.stringify",
+      () => {
+        const value = [
+          "alpha",
+          "bravo",
+          "charlie",
+          "delta",
+          "echo",
+          "foxtrot",
+          "golf",
+          "hotel",
+          "india",
+          "juliet",
+        ];
+        const con = stringify(value);
+        const json = JSON.stringify(value);
+
+        console.debug(con.length / json.length * 100, "%");
+        strictEqual(parse(con).length, value.length);
+      },
+    );
+  },
+);

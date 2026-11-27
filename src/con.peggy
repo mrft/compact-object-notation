@@ -115,7 +115,7 @@ Member
 Key
   = !ObjectEnd parsed:(
       ":" key:KeyBacktickString ":" &WS {
-        return key.trimEnd();
+        return key;
       }
     / ":" key:$((!":" .)*) ":" &WS {
         return key;

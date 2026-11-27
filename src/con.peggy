@@ -1,9 +1,8 @@
 {
   function parseBareValue(text) {
-    if (text === "true") return true;
-    if (text === "false") return false;
-    if (text === "null") return null;
-    if (text === "undefined") return undefined;
+    if (text === "|true|") return true;
+    if (text === "|false|") return false;
+    if (text === "|null|") return null;
 
     // JSON-getalsyntax: geen + vooraan, geen leidende nullen,
     // en minstens één cijfer na een decimale punt.
@@ -95,14 +94,14 @@ Value
   / BareArrayValue
 
 Object
-  = "[:" WS1 pairs:(
+  = "|::" WS1 pairs:(
       first:Member
       rest:(WS1 member:Member { return member; })*
       WS1
       {
         return [first].concat(rest);
       }
-    )? ":]" Boundary {
+    )? "::|" Boundary {
       return makeObject(pairs || []);
     }
 
@@ -164,16 +163,16 @@ KeyStart
     )
 
 ObjectEnd
-  = ":]" Boundary
+  = "::|" Boundary
 
 Matrix
-  = "[[[" Newline rows:(
+  = "||:" Newline rows:(
       first:MatrixRow
       rest:(Newline row:MatrixRow { return row; })*
       {
         return [first].concat(rest);
       }
-    )? Newline? HWS "]]]" Boundary {
+    )? Newline? HWS ":||" Boundary {
       return rows || [];
     }
 
@@ -185,19 +184,19 @@ MatrixRow
     }
 
 MatrixCell
-  = !"]]]" value:Value {
+  = !":||" value:Value {
       return value;
     }
 
 Array
-  = "[" WS1 values:(
+  = "|:" WS1 values:(
       first:Value
       rest:(WS1 value:Value { return value; })*
       WS1
       {
         return [first].concat(rest);
       }
-    )? "]" Boundary {
+    )? ":|" Boundary {
       return values || [];
     }
 
@@ -208,7 +207,7 @@ BareArrayValue
     }
 
 ReservedToken
-  = ("[" / "]" / "[:" / ":]") Boundary
+  = ("|:" / ":|" / "|::" / "::|") Boundary
   / "`"
 
 BacktickString

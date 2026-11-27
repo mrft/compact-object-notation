@@ -76,7 +76,9 @@ Deno.test("[parse]", async (t) => {
     strictEqual(parse("|false|"), false);
     strictEqual(parse("|null|"), null);
     strictEqual(parse("-12.5e2"), -1250);
-    strictEqual(parse("plain"), "plain");
+
+    const plainText = "plain text with |: and other funny tokens like ``` that you'd associate with CON syntax";
+    strictEqual(parse(plainText), plainText);
   });
 });
 

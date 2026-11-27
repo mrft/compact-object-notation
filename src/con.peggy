@@ -84,6 +84,9 @@ Start
   = WS value:Value WS !. {
       return value;
     }
+  / WS value:RootBareString WS !. {
+      return value;
+    }
 
 Value
   = Object
@@ -92,6 +95,13 @@ Value
   / BlockString
   / BacktickString
   / BareArrayValue
+
+RootBareString
+  = !ReservedToken
+    &((![ \t\r\n\f\v] .)* [ \t\r\n\f\v]+ ![ \t\r\n\f\v])
+    text:$(.* ![ \t\r\n\f\v]) {
+      return parseBareValue(text);
+    }
 
 Object
   = "|::" WS1 pairs:(

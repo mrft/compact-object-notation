@@ -33,6 +33,16 @@ CON uses pipe-based delimiters instead of square brackets. Square brackets are
 ordinary data characters, so bracketed text can be included without being
 interpreted as CON structure.
 
+## Comments
+
+> TODO not implemented yet
+
+A comment that runs until the end of the line starts with ` |# ` (the spaces before and after matter!)
+
+```con
+hello   |# this document is a friendly string
+```
+
 ## Objects
 
 Objects start with `|::` and end with `::|`. Each member has a colon-delimited

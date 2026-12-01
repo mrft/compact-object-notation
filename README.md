@@ -10,11 +10,11 @@ objects, arrays, matrices, and scalar values.
   :name: Kermit The Frog
   :active: |true|
   :roles: |: admin user :|
-  :2D array:  ||:
+  :2D array:  |||:
                 1      2       3
                 a      b       c
                 |true| |false| |null|
-              :||
+              :|||
 ::|
 ```
 
@@ -186,17 +186,17 @@ The value of `note` is `"first line\n  indented line"`.
 
 ### 2D arrays & matrices
 
-2D arrays start with `||:` and end with `:||`. Each line is a row, and horizontal
+2D arrays start with `|||:` and end with `:|||`. Each line is a row, and horizontal
 whitespace separates cells. Cells use the same value syntax, so nested objects
 and backtick strings stay together as single cells.
 
 ```con
-||:
+|||:
   a                       b     true
   1                       2     |:: :key: value ::|
   ` value with spaces ` more  |true|
   `` `` ``
-:||
+:|||
 ```
 
 This parses to:
@@ -212,16 +212,16 @@ This parses to:
 
 ### Tables (TODO)
 
-The planned table form uses `||::` to start a table and `::||` to end it. The
+The planned table form uses `|||::` to start a table and `::|||` to end it. The
 first row supplies the object keys; each following row becomes an object in an
 array. Table parsing is not implemented yet.
 
 ```con
-||::
+|||::
   name age active
   Ada 36 |true|
   Grace 85 |false|
-::||
+::|||
 ```
 
 The planned result is:

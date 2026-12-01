@@ -176,13 +176,13 @@ ObjectEnd
   = "::|" Boundary
 
 Matrix
-  = "||:" Newline rows:(
+  = "|||:" Newline rows:(
       first:MatrixRow
       rest:(Newline row:MatrixRow { return row; })*
       {
         return [first].concat(rest);
       }
-    )? Newline? HWS ":||" Boundary {
+    )? Newline? HWS ":|||" Boundary {
       return rows || [];
     }
 
@@ -194,7 +194,7 @@ MatrixRow
     }
 
 MatrixCell
-  = !":||" value:Value {
+  = !":|||" value:Value {
       return value;
     }
 

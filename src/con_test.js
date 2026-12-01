@@ -21,12 +21,12 @@ const objectExample = `
 // console.error(objectExample);
 
 const matrixExample = `
-  ||:
+  |||:
     a                       b     true                \`and an extra value in this line\`
     1                       2     |:: :key: value ::|
     \` value with spaces \` more  |true|
     \`\` \`\` \`\`
-  :||
+  :|||
 `;
 
 Deno.test("[parse]", async (t) => {

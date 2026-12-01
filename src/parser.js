@@ -180,8 +180,8 @@ function peg$parse(input, options) {
   var peg$c2 = ":";
   var peg$c3 = "`";
   var peg$c4 = "``";
-  var peg$c5 = "||:";
-  var peg$c6 = ":||";
+  var peg$c5 = "|||:";
+  var peg$c6 = ":|||";
   var peg$c7 = "|:";
   var peg$c8 = ":|";
   var peg$c9 = "\\`";
@@ -209,8 +209,8 @@ function peg$parse(input, options) {
   var peg$e4 = peg$literalExpectation(":", false);
   var peg$e5 = peg$literalExpectation("`", false);
   var peg$e6 = peg$literalExpectation("``", false);
-  var peg$e7 = peg$literalExpectation("||:", false);
-  var peg$e8 = peg$literalExpectation(":||", false);
+  var peg$e7 = peg$literalExpectation("|||:", false);
+  var peg$e8 = peg$literalExpectation(":|||", false);
   var peg$e9 = peg$literalExpectation("|:", false);
   var peg$e10 = peg$literalExpectation(":|", false);
   var peg$e11 = peg$classExpectation([" ", "\t", "\r", "\n", "\f", "\v"], true, false);
@@ -1558,9 +1558,9 @@ function peg$parse(input, options) {
     var s0, s1, s2, s3, s4, s5, s6, s7, s8;
 
     s0 = peg$currPos;
-    if (input.substr(peg$currPos, 3) === peg$c5) {
+    if (input.substr(peg$currPos, 4) === peg$c5) {
       s1 = peg$c5;
-      peg$currPos += 3;
+      peg$currPos += 4;
     } else {
       s1 = peg$FAILED;
       if (peg$silentFails === 0) { peg$fail(peg$e7); }
@@ -1619,9 +1619,9 @@ function peg$parse(input, options) {
           s4 = null;
         }
         s5 = peg$parseHWS();
-        if (input.substr(peg$currPos, 3) === peg$c6) {
+        if (input.substr(peg$currPos, 4) === peg$c6) {
           s6 = peg$c6;
-          peg$currPos += 3;
+          peg$currPos += 4;
         } else {
           s6 = peg$FAILED;
           if (peg$silentFails === 0) { peg$fail(peg$e8); }
@@ -1709,9 +1709,9 @@ function peg$parse(input, options) {
     s0 = peg$currPos;
     s1 = peg$currPos;
     peg$silentFails++;
-    if (input.substr(peg$currPos, 3) === peg$c6) {
+    if (input.substr(peg$currPos, 4) === peg$c6) {
       s2 = peg$c6;
-      peg$currPos += 3;
+      peg$currPos += 4;
     } else {
       s2 = peg$FAILED;
       if (peg$silentFails === 0) { peg$fail(peg$e8); }

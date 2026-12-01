@@ -78,6 +78,89 @@
 
     return result;
   }
+
+  function parseDelimited(text, delimiter, hasHeader) {
+    var rows = [];
+    var row = [];
+    var field = "";
+    var quoted = false;
+    var fieldWasQuoted = false;
+    var afterQuote = false;
+    var recordStarted = false;
+
+    function finishField() {
+      row.push(fieldWasQuoted ? field : field.replace(/[ \t]+$/, ""));
+      field = "";
+      fieldWasQuoted = false;
+      afterQuote = false;
+    }
+
+    function finishRecord() {
+      if (!recordStarted) return;
+      finishField();
+      rows.push(row);
+      row = [];
+      recordStarted = false;
+    }
+
+    for (var index = 0; index < text.length; index++) {
+      var character = text.charAt(index);
+
+      if (quoted) {
+        if (character === '"') {
+          if (text.charAt(index + 1) === '"') {
+            field += '"';
+            index++;
+          } else {
+            quoted = false;
+            afterQuote = true;
+          }
+        } else {
+          field += character;
+        }
+        continue;
+      }
+
+      if (!recordStarted && row.length === 0 && field.length === 0 && /[ \t]/.test(character)) {
+        continue;
+      }
+
+      if (afterQuote && character !== delimiter && character !== "\r" && character !== "\n") {
+        if (character === " " || character === "\t") continue;
+        error("Onverwacht teken na een CSV-veld tussen aanhalingstekens.");
+      }
+
+      if (character === delimiter) {
+        finishField();
+        recordStarted = true;
+      } else if (character === "\r" || character === "\n") {
+        finishRecord();
+        if (character === "\r" && text.charAt(index + 1) === "\n") index++;
+      } else if (character === '"') {
+        if (field.length !== 0 || afterQuote) {
+          error("Een CSV-aanhalingsteken moet aan het begin van een veld staan.");
+        }
+        quoted = true;
+        fieldWasQuoted = true;
+        recordStarted = true;
+      } else {
+        field += character;
+        recordStarted = true;
+      }
+    }
+
+    finishRecord();
+
+    if (!hasHeader || rows.length === 0) return rows;
+
+    var headers = rows.shift();
+    return rows.map(function(values) {
+      var pairs = headers.map(function(header, index) {
+        return [header, values[index] === undefined ? "" : values[index]];
+      });
+      return makeObject(pairs);
+    });
+  }
 }
 
 Start
@@ -91,6 +174,10 @@ Start
 Value
   = Object
   / Matrix
+  / CsvObject
+  / CsvArray
+  / TsvObject
+  / TsvArray
   / Array
   / BlockString
   / BacktickString
@@ -197,6 +284,37 @@ MatrixCell
   = !":|||" value:Value {
       return value;
     }
+
+CsvObject
+  = "|csv|::" content:DelimitedContent "::|csv|" Boundary {
+      return parseDelimited(content, ",", true);
+    }
+
+CsvArray
+  = "|csv|:" content:DelimitedContent ":|csv|" Boundary {
+      return parseDelimited(content, ",", false);
+    }
+
+TsvObject
+  = "|tsv|::" content:DelimitedContent "::|tsv|" Boundary {
+      return parseDelimited(content, "\t", true);
+    }
+
+TsvArray
+  = "|tsv|:" content:DelimitedContent ":|tsv|" Boundary {
+      return parseDelimited(content, "\t", false);
+    }
+
+DelimitedContent
+  = text:$((DelimitedQuotedField / !DelimitedEnd !'"' .)*) {
+      return text;
+    }
+
+DelimitedQuotedField
+  = '"' ('""' / !'"' .)* '"'
+
+DelimitedEnd
+  = ("::|csv|" / ":|csv|" / "::|tsv|" / ":|tsv|") Boundary
 
 Array
   = "|:" WS1 values:(

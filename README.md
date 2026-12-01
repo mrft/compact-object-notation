@@ -1,7 +1,7 @@
 # Compact Object Notation
 
 Compact Object Notation (CON) is a whitespace-oriented notation for writing
-objects, arrays, matrices, and scalar values.
+objects, arrays, matrices, CSV/TSV containers, and scalar values.
 
 > CON uses whitespace as a natural separator, so data can be written with fewer quotes and no commas.
 
@@ -44,6 +44,10 @@ interpreted as CON structure.
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `\|:` / `:\|`                         | Start and end an array.                                                                   |
 | `\|::` / `::\|`                       | Start and end an object.                                                                  |
+| `\|csv\|:` / `:\|csv\|`               | Start and end comma-separated rows parsed as arrays of strings.                           |
+| `\|csv\|::` / `::\|csv\|`             | Start and end comma-separated rows; the first row supplies object keys.                   |
+| `\|tsv\|:` / `:\|tsv\|`               | Start and end tab-separated rows parsed as arrays of strings.                             |
+| `\|tsv\|::` / `::\|tsv\|`             | Start and end tab-separated rows; the first row supplies object keys.                     |
 | `:key:`                               | Delimit a key in an object.                                                               |
 | `\|\|:` / `:\|\|`                     | Start and end a 2D array or matrix.                                                       |
 | `\|true\|` / `\|false\|` / `\|null\|` | Boolean and null literals.                                                                |
@@ -208,6 +212,50 @@ This parses to:
   [" value with spaces ", "more", true],
   ["", "", ""]
 ]
+```
+
+### CSV and TSV Containers
+
+Use `|csv|:` and `:|csv|` for comma-separated rows. By default, each row is an
+array of strings:
+
+```con
+|csv|:
+  "Ada Lovelace","London"
+  "Grace Hopper","New York"
+:|csv|
+```
+
+Add a second colon to use the first row as object keys:
+
+```con
+|csv|::
+  "name","note"
+  "Ada","said ""hello"""
+::|csv|
+```
+
+This parses to:
+
+```json
+[{ "name": "Ada", "note": "said \"hello\"" }]
+```
+
+Quoted fields can contain commas, line breaks, and escaped double quotes
+(written as `""`). TSV uses the same forms with literal tab characters between
+fields:
+
+```con
+|tsv|:
+  name	city
+  Ada Lovelace	London
+:|tsv|
+```
+
+The TSV example parses to:
+
+```json
+[["name", "city"], ["Ada Lovelace", "London"]]
 ```
 
 ### Tables (TODO)

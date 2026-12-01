@@ -77,12 +77,53 @@ Deno.test("[parse]", async (t) => {
     strictEqual(parse("|null|"), null);
     strictEqual(parse("-12.5e2"), -1250);
 
-    const plainText = "plain text with |: and other funny tokens like ``` that you'd associate with CON syntax";
+    const plainText =
+      "plain text with |: and other funny tokens like ``` that you'd associate with CON syntax";
     strictEqual(parse(plainText), plainText);
 
     // Should this be a comment, or not? I guess it should?
     // Or not, because if we are 'inside the string' (like when inside ```) it should just keep reading
     // strictEqual(parse(plainText + " |# plus a comment"), plainText);
+  });
+
+  await t.step("parses empty containers", () => {
+    deepStrictEqual(parse("|: :|"), []);
+    deepStrictEqual(parse("|:: ::|"), {});
+  });
+
+  await t.step("parses csv containers", () => {
+    deepStrictEqual(parse(`|csv|:
+      "value1","value2","value3"
+      "value4","value5","value6"
+    :|csv|`), [ ["value1", "value2", "value3"], ["value4", "value5", "value6"] ]);
+    deepStrictEqual(parse(`|csv|::
+      "col1","col2","col3"
+      "value1","value2","value3"
+      "value4","value5","value6"
+    ::|csv|`), [ { col1: "value1", col2: "value2", col3: "value3" }, { col1: "value4", col2: "value5", col3: "value6" } ]);
+    deepStrictEqual(
+      parse(`|csv|:
+"value, with comma","a ""quoted"" value"
+"line one
+line two",plain
+:|csv|`),
+      [
+        ["value, with comma", 'a "quoted" value'],
+        ["line one\nline two", "plain"],
+      ],
+    );
+  });
+
+  await t.step("parses tsv containers", () => {
+    deepStrictEqual(parse(`|tsv|:
+      value1\tvalue2\tvalue3
+      value4\tvalue5\tvalue6
+    :|tsv|`), [ ["value1", "value2", "value3"], ["value4", "value5", "value6"] ]);
+    deepStrictEqual(parse(`|tsv|::
+      col1\tcol2\tcol3
+      value1\tvalue2\tvalue3
+      value4\tvalue5\tvalue6
+    ::|tsv|`), [ { col1: "value1", col2: "value2", col3: "value3" }, { col1: "value4", col2: "value5", col3: "value6" } ]);
   });
 });
 
@@ -190,7 +231,10 @@ Deno.test(
         const con = stringify(value);
         const json = JSON.stringify(value);
 
-        console.debug(Math.round(100 - con.length / json.length * 100), "% saved");
+        console.debug(
+          Math.round(100 - con.length / json.length * 100),
+          "% saved",
+        );
         strictEqual(parse(con).length, value.length);
       },
     );

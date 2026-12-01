@@ -91,6 +91,21 @@ Deno.test("[parse]", async (t) => {
     deepStrictEqual(parse("|:: ::|"), {});
   });
 
+  await t.step("parses tables with nested CON values", () => {
+    const table = `|||::
+name profile tags
+Ada |:: :city: London :active: |true| ::| |: author engineer :|
+::|||`;
+    const rows = [{
+      name: "Ada",
+      profile: { city: "London", active: true },
+      tags: ["author", "engineer"],
+    }];
+
+    deepStrictEqual(parse(table), rows);
+    deepStrictEqual(parse(`|:: :records: ${table} ::|`), { records: rows });
+  });
+
   await t.step("parses csv containers", () => {
     deepStrictEqual(parse(`|csv|:
       "value1","value2","value3"

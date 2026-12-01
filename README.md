@@ -55,7 +55,7 @@ interpreted as CON structure.
 | <code>``</code>                       | Write an empty backtick string.                                                           |
 | <code>```</code>                      | Start and end a block string.                                                             |
 | `\|#`                                 | Start a comment that runs until the end of the line (currently TODO).                     |
-| `\|\|::` / `::\|\|`                   | Planned start and end delimiters for a table (not implemented yet).                       |
+| `\|\|::` / `::\|\|`                   | Start and end a table; the first row supplies object keys.                                |
 | <code>\n \r \t \b \f</code>           | Supported backtick-string escape sequences.                                               |
 | <code>\uXXXX</code>                   | Escape a Unicode character using exactly four hexadecimal digits.                         |
 | <code>\\</code> / <code>\`</code>     | Escape a literal backslash or backtick in a backtick string.                              |
@@ -232,13 +232,17 @@ Add a second colon to use the first row as object keys:
 |csv|::
   "name","note"
   "Ada","said ""hello"""
+  "Grace","said ""goodbye"""
 ::|csv|
 ```
 
 This parses to:
 
 ```json
-[{ "name": "Ada", "note": "said \"hello\"" }]
+[
+  { "name": "Ada", "note": "said \"hello\"" },
+  { "name": "Grace", "note": "said \"goodbye\"" }
+]
 ```
 
 Quoted fields can contain commas, line breaks, and escaped double quotes
@@ -258,26 +262,55 @@ The TSV example parses to:
 [["name", "city"], ["Ada Lovelace", "London"]]
 ```
 
-### Tables (TODO)
-
-The planned table form uses `|||::` to start a table and `::|||` to end it. The
-first row supplies the object keys; each following row becomes an object in an
-array. Table parsing is not implemented yet.
+Use `|tsv|::` and `::|tsv|` to use the first tab-separated row as object keys:
 
 ```con
-|||::
-  name age active
-  Ada 36 |true|
-  Grace 85 |false|
-::|||
+|tsv|::
+  name	city
+  Ada Lovelace	London
+  Grace Hopper	New York
+::|tsv|
 ```
 
-The planned result is:
+This parses to:
 
 ```json
 [
-  { "name": "Ada", "age": 36, "active": true },
-  { "name": "Grace", "age": 85, "active": false }
+  { "name": "Ada Lovelace", "city": "London" },
+  { "name": "Grace Hopper", "city": "New York" }
+]
+```
+
+### Tables
+
+Tables start with `|||::` and end with `::|||`. The first row supplies the
+object keys; each following row becomes an object in an array. Cells are
+whitespace-separated and use CON value syntax, so nested objects and arrays can
+appear directly in a cell. Unlike CSV and TSV, tables do not use quoted,
+delimiter-separated fields.
+
+```con
+|||::
+  name profile tags
+  Ada |:: :city: London :active: |true| ::| |: author engineer :|
+  Grace |:: :city: New York :active: |false| ::| |: compiler pioneer :|
+::|||
+```
+
+This parses to:
+
+```json
+[
+  {
+    "name": "Ada",
+    "profile": { "city": "London", "active": true },
+    "tags": ["author", "engineer"]
+  },
+  {
+    "name": "Grace",
+    "profile": { "city": "New York", "active": false },
+    "tags": ["compiler", "pioneer"]
+  }
 ]
 ```
 

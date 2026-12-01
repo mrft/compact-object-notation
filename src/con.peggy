@@ -161,6 +161,21 @@
       return makeObject(pairs);
     });
   }
+
+  function makeTable(rows) {
+    if (rows.length === 0) return [];
+
+    var headers = rows[0].map(function(header) {
+      return String(header);
+    });
+
+    return rows.slice(1).map(function(values) {
+      var pairs = headers.map(function(header, index) {
+        return [header, values[index] === undefined ? "" : values[index]];
+      });
+      return makeObject(pairs);
+    });
+  }
 }
 
 Start
@@ -173,6 +188,7 @@ Start
 
 Value
   = Object
+  / Table
   / Matrix
   / CsvObject
   / CsvArray
@@ -231,6 +247,7 @@ KeyBacktickString
 
 ObjectValue
   = Object
+  / Table
   / Array
   / BlockString
   / BacktickString
@@ -284,6 +301,25 @@ MatrixCell
   = !":|||" value:Value {
       return value;
     }
+
+Table
+  = "|||::" Newline rows:(
+      first:TableRow
+      rest:(Newline row:TableRow { return row; })*
+      {
+        return [first].concat(rest);
+      }
+    )? Newline? HWS "::|||" Boundary {
+      return makeTable(rows || []);
+    }
+
+TableRow
+  = HWS !TableEnd row:MatrixRow {
+      return row;
+    }
+
+TableEnd
+  = "::|||" Boundary
 
 CsvObject
   = "|csv|::" content:DelimitedContent "::|csv|" Boundary {

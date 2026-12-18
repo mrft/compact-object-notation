@@ -300,7 +300,7 @@ function peg$parse(input, options) {
       var value = text.trim();
 
       if (value.length === 0) {
-        error("Een objectwaarde mag niet leeg zijn. Gebruik `` voor een lege string.");
+        error("An object value may not be empty. Use `` for an empty string.");
       }
 
       return parseBareValue(value);
@@ -3702,13 +3702,13 @@ function peg$parse(input, options) {
     if (text === "|false|") return false;
     if (text === "|null|") return null;
 
-    // JSON-getalsyntax: geen + vooraan, geen leidende nullen,
-    // en minstens één cijfer na een decimale punt.
+    // JSON number syntax: no leading +, no leading zeros,
+    // and at least one digit after a decimal point.
     if (/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/.test(text)) {
       var number = Number(text);
 
       if (!Number.isFinite(number)) {
-        error("Getal valt buiten het ondersteunde bereik: " + text);
+        error("Number is outside the supported range: " + text);
       }
 
       return number;
@@ -3718,7 +3718,7 @@ function peg$parse(input, options) {
   }
 
   function dedentBlock(text) {
-    // Regeleinden in blokstrings worden genormaliseerd naar LF.
+    // Line endings in block strings are normalized to LF.
     var lines = text.replace(/\r\n|\r/g, "\n").split("\n");
 
     var nonEmptyLines = lines.filter(function(line) {
@@ -3729,7 +3729,7 @@ function peg$parse(input, options) {
       return lines.map(function() { return ""; }).join("\n");
     }
 
-    // Bepaal de gemeenschappelijke reeks spaties en tabs.
+    // Determine the common sequence of spaces and tabs.
     var indent = nonEmptyLines[0].match(/^[ \t]*/)[0];
 
     for (var i = 1; i < nonEmptyLines.length; i++) {
@@ -3748,7 +3748,7 @@ function peg$parse(input, options) {
     }
 
     return lines.map(function(line) {
-      // Een lege regel bevat geen betekenisvolle inspringing.
+      // An empty line contains no meaningful indentation.
       if (!/[^ \t]/.test(line)) return "";
 
       return line.slice(indent.length);
@@ -3762,7 +3762,7 @@ function peg$parse(input, options) {
       var key = pair[0];
 
       if (Object.prototype.hasOwnProperty.call(result, key)) {
-        error("Dubbele objectsleutel: " + key);
+        error("Duplicate object key: " + key);
       }
 
       // defineProperty behandelt ook "__proto__" als gewone sleutel.
@@ -3825,7 +3825,7 @@ function peg$parse(input, options) {
 
       if (afterQuote && character !== delimiter && character !== "\r" && character !== "\n") {
         if (character === " " || character === "\t") continue;
-        error("Onverwacht teken na een CSV-veld tussen aanhalingstekens.");
+        error("Unexpected character after a quoted CSV field.");
       }
 
       if (character === delimiter) {
@@ -3839,10 +3839,10 @@ function peg$parse(input, options) {
           if (delimiter === "\t") {
             field += '"';
           } else {
-            error("Een CSV-aanhalingsteken moet aan het begin van een veld staan.");
+            error("A CSV quote must be at the start of a field.");
           }
         } else if (afterQuote) {
-          error("Onverwacht teken na een CSV-veld tussen aanhalingstekens.");
+          error("Unexpected character after a quoted CSV field.");
         } else {
           quoted = true;
           fieldWasQuoted = true;

@@ -137,12 +137,19 @@
         finishRecord();
         if (character === "\r" && text.charAt(index + 1) === "\n") index++;
       } else if (character === '"') {
-        if (field.length !== 0 || afterQuote) {
-          error("Een CSV-aanhalingsteken moet aan het begin van een veld staan.");
+        if (field.length !== 0) {
+          if (delimiter === "\t") {
+            field += '"';
+          } else {
+            error("Een CSV-aanhalingsteken moet aan het begin van een veld staan.");
+          }
+        } else if (afterQuote) {
+          error("Onverwacht teken na een CSV-veld tussen aanhalingstekens.");
+        } else {
+          quoted = true;
+          fieldWasQuoted = true;
+          recordStarted = true;
         }
-        quoted = true;
-        fieldWasQuoted = true;
-        recordStarted = true;
       } else {
         field += character;
         recordStarted = true;
@@ -248,6 +255,11 @@ KeyBacktickString
 ObjectValue
   = Object
   / Table
+  / Matrix
+  / CsvObject
+  / CsvArray
+  / TsvObject
+  / TsvArray
   / Array
   / BlockString
   / BacktickString

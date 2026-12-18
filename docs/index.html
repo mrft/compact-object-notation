@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CON Grammar Playground</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+    header { background: #1e1e1e; color: #fff; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.25rem; }
+    header a { color: #4fc3f7; text-decoration: none; margin-left: 1rem; }
+    header a:hover { text-decoration: underline; }
+
+    .container { display: flex; flex-direction: column; height: calc(100vh - 60px); }
+    .tabs { display: flex; background: #e0e0e0; border-bottom: 1px solid #ccc; }
+    .tab { padding: 0.75rem 1.5rem; cursor: pointer; background: transparent; border: none; font-size: 0.95rem; color: #666; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .tab:hover { background: #d0d0d0; color: #333; }
+    .tab.active { background: #fff; color: #007acc; border-bottom: 2px solid #007acc; }
+
+    .panels { display: flex; flex: 1; overflow: hidden; }
+    .panel { flex: 1; display: flex; flex-direction: column; border-right: 1px solid #ccc; }
+    .panel:last-child { border-right: none; }
+    .panel-header { padding: 0.5rem 1rem; background: #e8e8e8; font-size: 0.85rem; font-weight: 600; color: #555; display: flex; justify-content: space-between; align-items: center; }
+    .panel-content { flex: 1; overflow: hidden; position: relative; }
+
+    .btn-parse { padding: 0.5rem 1rem; background: #007acc; color: #fff; border: none; border-radius: 3px; cursor: pointer; font-size: 0.9rem; }
+    .btn-parse:hover { background: #005a9e; }
+    .btn-example { padding: 0.25rem 0.75rem; background: #f0f0f0; border: 1px solid #ccc; border-radius: 3px; cursor: pointer; font-size: 0.85rem; margin-left: 0.5rem; }
+    .btn-example:hover { background: #e0e0e0; }
+
+    .example-grid { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎮 CON Grammar Playground</h1>
+    <div>
+      <a href="https://github.com/mrft/compact-object-notation" target="_blank" rel="noopener">GitHub repo</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab active" id="tab-parser" onclick="switchTab('parser')">Test parser</button>
+      <button class="tab" id="tab-stringifier" onclick="switchTab('stringifier')">Test stringifier</button>
+    </div>
+
+    <div class="panels">
+      <div class="panel">
+        <div class="panel-header">
+          <span id="editor-label">CON invoer</span>
+          <div class="example-grid" id="example-buttons"></div>
+        </div>
+        <div class="panel-content" id="editor-container"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span id="output-label">Geparseerde JSON</span>
+          <button class="btn-parse" id="btn-parse" onclick="runParse()">Parsen</button>
+        </div>
+        <div class="panel-content" id="output-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  <script>
+    require.config({
+      paths: {
+        vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs'
+      }
+    });
+
+    self.MonacoEnvironment = {
+      getWorkerUrl: function() {
+        const workerSource = 'importScripts("https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/base/worker/workerMain.js");';
+        const blob = new Blob([workerSource], { type: 'text/javascript' });
+        return URL.createObjectURL(blob);
+      }
+    };
+
+    let editor;
+    let outputEditor;
+    let parseTimeout;
+    let currentMode = 'parser';
+
+    const defaultCon = `|::
+  :name: Ada Lovelace
+  :note: \`\`\`
+    first line
+      indented line
+  \`\`\`
+  :empty: \`\`
+  :backtick: \`spaties behouden\`
+  :number: -12.5
+  :scientific: 1e3
+  :active: |true|
+
+  :roles: |: admin engineer :|
+
+  :2D array or matrix:
+    |||:
+      a b true
+      1 2 |:: :key: value ::|
+      \` value with spaces \` more |true|
+      \`\` \`\` \`\`
+    :|||
+  :users table: |||::
+      naam email isAdmin
+      Ada ada@example.com |true|
+      Grace grace@example.com |false|
+    ::|||
+  :csv as 2D array: |csv|:
+      "1","2","3"
+      "4","5","6"
+    :|csv|
+  :csv as table: |csv|::
+      "name","note"
+      "Ada","said ""hello"""
+      "Grace","said ""goodbye"""
+    ::|csv|
+  :tsv as 2D array: |tsv|:
+      1\t2\t3
+      4\t5\t6
+      hello "world"\t...\tgoodbye
+    :|tsv|
+::|`;
+
+    const defaultJs = `{
+  "name": "Ada Lovelace",
+  "is active": true,
+  "roles": ["admin", "engineer"],
+  "matrix": [
+    ["a", "b", true],
+    [1, 2, { "key": "value" }],
+    [" value with spaces ", "more", true],
+    ["", "", ""]
+  ],
+  "note": "first line\\n  indented line",
+  "empty": "",
+  "number": -12.5,
+  "scientific": 1000,
+  "backtick": "spaties behouden",
+  "users": [
+    { "naam": "Ada", "email": "ada@example.com", "isAdmin": true },
+    { "naam": "Grace", "email": "grace@example.com", "isAdmin": false }
+  ]
+}`;
+
+    async function init() {
+      const mod = await import('./mod.js');
+      window.parseCon = mod.parse;
+      window.stringifyCon = mod.stringify;
+
+      require(['vs/editor/editor.main'], function() {
+        monaco.editor.defineTheme('con-theme', {
+          base: 'vs',
+          inherit: true,
+          rules: [],
+          colors: {
+            'editorWhitespace.foreground': '#a63d40'
+          }
+        });
+
+        editor = monaco.editor.create(document.getElementById('editor-container'), {
+          value: defaultCon,
+          language: 'plaintext',
+          theme: 'con-theme',
+          automaticLayout: true,
+          fontSize: 14,
+          fontFamily: 'Consolas, Monaco, monospace',
+          lineNumbers: 'on',
+          renderWhitespace: 'all',
+          wordWrap: 'on',
+          minimap: { enabled: true },
+          scrollBeyondLastLine: false
+        });
+
+        outputEditor = monaco.editor.create(document.getElementById('output-container'), {
+          value: 'Klik op "Parsen" of begin met typen…',
+          language: 'json',
+          theme: 'con-theme',
+          automaticLayout: true,
+          fontSize: 14,
+          fontFamily: 'Consolas, Monaco, monospace',
+          lineNumbers: 'on',
+          readOnly: true,
+          minimap: { enabled: true },
+          scrollBeyondLastLine: false,
+          wordWrap: 'on'
+        });
+
+        editor.onDidChangeModelContent(() => {
+          clearTimeout(parseTimeout);
+          if (currentMode === 'parser') {
+            parseTimeout = setTimeout(runParse, 500);
+          }
+        });
+
+        runParse();
+      });
+    }
+
+    function switchTab(mode) {
+      currentMode = mode;
+      document.getElementById('tab-parser').classList.toggle('active', mode === 'parser');
+      document.getElementById('tab-stringifier').classList.toggle('active', mode === 'stringifier');
+      document.getElementById('editor-label').textContent = mode === 'parser' ? 'CON invoer' : 'JS object invoer';
+      document.getElementById('output-label').textContent = mode === 'parser' ? 'Geparseerde JSON' : 'CON output';
+      document.getElementById('btn-parse').textContent = mode === 'parser' ? 'Parsen' : 'Stringify';
+      document.getElementById('example-buttons').innerHTML = '';
+
+      if (mode === 'parser') {
+        editor.setValue(defaultCon);
+        const examples = [
+          { label: 'Standaard', value: defaultCon },
+          { label: 'CSV', value: '|csv|::\n  "name","note"\n  "Ada","said ""hello"""\n  "Grace","said ""goodbye"""\n::|csv|' },
+          { label: 'TSV', value: '|tsv|::\n  name\tcity\n  Ada Lovelace\tLondon\n  Grace Hopper\tNew York\n::|tsv|' },
+          { label: 'Table', value: '|||::\n  name profile tags\n  Ada |:: :city: London :active: |true| ::| |: author engineer :|\n  Grace |:: :city: New York :active: |false| ::| |: compiler pioneer :|\n::|||' },
+          { label: 'Array', value: '|: red green blue 10 |false| :|' },
+          { label: 'Object', value: '|:: :name: Ada :active: |true| ::|' },
+          { label: 'Backtick', value: '|: `text with spaces` `` ` leading and trailing ` :|' },
+          { label: 'Block string', value: '|:: :note: ```\n    first line\n      indented line\n    ``` ::|' }
+        ];
+        examples.forEach(ex => {
+          const btn = document.createElement('button');
+          btn.className = 'btn-example';
+          btn.textContent = ex.label;
+          btn.onclick = () => editor.setValue(ex.value);
+          document.getElementById('example-buttons').appendChild(btn);
+        });
+      } else {
+        editor.setValue(defaultJs);
+      }
+      runParse();
+    }
+
+    function runParse() {
+      if (!editor || !outputEditor) return;
+      const input = editor.getValue();
+
+      try {
+        let result;
+        if (currentMode === 'parser') {
+          result = window.parseCon(input);
+          setOutput(JSON.stringify(result, null, 2), 'json');
+        } else {
+          const jsObj = JSON.parse(input);
+          result = window.stringifyCon(jsObj);
+          setOutput(result === undefined ? 'undefined' : result, 'plaintext');
+        }
+      } catch (e) {
+        setOutput('Error: ' + e.message, 'plaintext');
+      }
+    }
+
+    function setOutput(value, language) {
+      monaco.editor.setModelLanguage(outputEditor.getModel(), language);
+      outputEditor.setValue(value);
+      outputEditor.setScrollPosition({ scrollTop: 0 });
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1276,13 +1276,28 @@ function peg$parse(input, options) {
     if (s0 === peg$FAILED) {
       s0 = peg$parseTable();
       if (s0 === peg$FAILED) {
-        s0 = peg$parseArray();
+        s0 = peg$parseMatrix();
         if (s0 === peg$FAILED) {
-          s0 = peg$parseBlockString();
+          s0 = peg$parseCsvObject();
           if (s0 === peg$FAILED) {
-            s0 = peg$parseBacktickString();
+            s0 = peg$parseCsvArray();
             if (s0 === peg$FAILED) {
-              s0 = peg$parseBareObjectValue();
+              s0 = peg$parseTsvObject();
+              if (s0 === peg$FAILED) {
+                s0 = peg$parseTsvArray();
+                if (s0 === peg$FAILED) {
+                  s0 = peg$parseArray();
+                  if (s0 === peg$FAILED) {
+                    s0 = peg$parseBlockString();
+                    if (s0 === peg$FAILED) {
+                      s0 = peg$parseBacktickString();
+                      if (s0 === peg$FAILED) {
+                        s0 = peg$parseBareObjectValue();
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -3419,12 +3434,19 @@ function peg$parse(input, options) {
         finishRecord();
         if (character === "\r" && text.charAt(index + 1) === "\n") index++;
       } else if (character === '"') {
-        if (field.length !== 0 || afterQuote) {
-          error("Een CSV-aanhalingsteken moet aan het begin van een veld staan.");
+        if (field.length !== 0) {
+          if (delimiter === "\t") {
+            field += '"';
+          } else {
+            error("Een CSV-aanhalingsteken moet aan het begin van een veld staan.");
+          }
+        } else if (afterQuote) {
+          error("Onverwacht teken na een CSV-veld tussen aanhalingstekens.");
+        } else {
+          quoted = true;
+          fieldWasQuoted = true;
+          recordStarted = true;
         }
-        quoted = true;
-        fieldWasQuoted = true;
-        recordStarted = true;
       } else {
         field += character;
         recordStarted = true;

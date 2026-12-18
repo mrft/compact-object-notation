@@ -106,6 +106,34 @@ Ada |:: :city: London :active: |true| ::| |: author engineer :|
     deepStrictEqual(parse(`|:: :records: ${table} ::|`), { records: rows });
   });
 
+  await t.step("parses delimited containers and matrices as object values", () => {
+    deepStrictEqual(parse(`|:: :matrix: |||:
+ a b
+ 1 2
+:||| ::|`), { matrix: [["a", "b"], [1, 2]] });
+
+    const csvObject = `|csv|::
+name,city
+Ada,London
+::|csv|`;
+    deepStrictEqual(parse(`|:: :people: ${csvObject} ::|`), {
+      people: [{ name: "Ada", city: "London" }],
+    });
+
+    const tsvObject = "|tsv|::\nname\tcity\nAda\tLondon\n::|tsv|";
+    deepStrictEqual(parse(`|:: :people: ${tsvObject} ::|`), {
+      people: [{ name: "Ada", city: "London" }],
+    });
+
+    deepStrictEqual(parse(`|tsv|:
+hello "world"	...\tgoodbye
+:|tsv|`), [[
+      'hello "world"',
+      "...",
+      "goodbye",
+    ]]);
+  });
+
   await t.step("parses csv containers", () => {
     deepStrictEqual(parse(`|csv|:
       "value1","value2","value3"

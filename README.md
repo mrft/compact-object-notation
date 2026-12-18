@@ -38,6 +38,14 @@ CON uses pipe-based delimiters instead of square brackets. Square brackets are
 ordinary data characters, so bracketed text can be included without being
 interpreted as CON structure.
 
+## 🎮 Try it online
+
+Test de CON grammar live in de browser:
+
+[▶ Open playground](https://mrft.github.io/compact-object-notation/)
+
+Write CON on the left and see the parsed JSON on the right. There are two tabs: **Test parser** (CON → JSON) and **Test stringifier** (JS object → CON).
+
 ## Syntax
 
 | Sequence                              | Meaning                                                                                   |

@@ -4,7 +4,9 @@
   },
   "tasks": {
     "generate": "deno run --allow-read=src/con.peggy --allow-write=src/parser.js src/generate_parser.js",
-    "test": "deno task generate && deno test src",
+    "test": "deno task generate && deno test src && deno task copy-browser-modules",
+    "copy-browser-modules": "deno run --allow-read=src/parser.js --allow-read=src/mod.js --allow-write=docs/parser.js --allow-write=docs/mod.js scripts/copy_parser_to_docs.js",
+    "copy-parser": "deno task copy-browser-modules",
     "fmt": "deno fmt deno.json src/mod.js src/generate_parser.js src/con_test.js"
   }
 }

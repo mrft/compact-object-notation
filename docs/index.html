@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -49,7 +49,7 @@
     <div class="panels">
       <div class="panel">
         <div class="panel-header">
-          <span id="editor-label">CON invoer</span>
+          <span id="editor-label">CON input</span>
           <div class="example-grid" id="example-buttons"></div>
         </div>
         <div class="panel-content" id="editor-container"></div>
@@ -57,7 +57,7 @@
 
       <div class="panel">
         <div class="panel-header">
-          <span id="output-label">Geparseerde JSON</span>
+          <span id="output-label">Parsed JSON</span>
           <button class="btn-parse" id="btn-parse" onclick="runParse()">Parsen</button>
         </div>
         <div class="panel-content" id="output-container"></div>
@@ -93,7 +93,7 @@
       indented line
   \`\`\`
   :empty: \`\`
-  :backtick: \`spaties behouden\`
+  :backtick: \`keep all spaces   \`
   :number: -12.5
   :scientific: 1e3
   :active: |true|
@@ -108,9 +108,9 @@
       \`\` \`\` \`\`
     :|||
   :users table: |||::
-      naam email isAdmin
-      Ada ada@example.com |true|
-      Grace grace@example.com |false|
+      name   email              isAdmin
+      Ada    ada@example.com    |true|
+      Grace  grace@example.com  |false|
     ::|||
   :csv as 2D array: |csv|:
       "1","2","3"
@@ -147,10 +147,10 @@
   "empty": "",
   "number": -12.5,
   "scientific": 1000,
-  "backtick": "spaties behouden",
+  "backtick": "spaces preserved",
   "users": [
-    { "naam": "Ada", "email": "ada@example.com", "isAdmin": true },
-    { "naam": "Grace", "email": "grace@example.com", "isAdmin": false }
+    { "name": "Ada", "email": "ada@example.com", "isAdmin": true },
+    { "name": "Grace", "email": "grace@example.com", "isAdmin": false }
   ],
   "JSON value": { "name": "Ada", "active": true, "scores": [1, null] },
   "JSON Lines": [
@@ -217,15 +217,15 @@
       currentMode = mode;
       document.getElementById('tab-parser').classList.toggle('active', mode === 'parser');
       document.getElementById('tab-stringifier').classList.toggle('active', mode === 'stringifier');
-      document.getElementById('editor-label').textContent = mode === 'parser' ? 'CON invoer' : 'JS object invoer';
-      document.getElementById('output-label').textContent = mode === 'parser' ? 'Geparseerde JSON' : 'CON output';
-      document.getElementById('btn-parse').textContent = mode === 'parser' ? 'Parsen' : 'Stringify';
+      document.getElementById('editor-label').textContent = mode === 'parser' ? 'CON input' : 'JS object input';
+      document.getElementById('output-label').textContent = mode === 'parser' ? 'Parsed JSON' : 'CON output';
+      document.getElementById('btn-parse').textContent = mode === 'parser' ? 'Parse' : 'Stringify';
       document.getElementById('example-buttons').innerHTML = '';
 
       if (mode === 'parser') {
         editor.setValue(defaultCon);
         const examples = [
-          { label: 'Standaard', value: defaultCon },
+          { label: 'Standard', value: defaultCon },
           { label: 'CSV', value: '|csv|::\n  "name","note"\n  "Ada","said ""hello"""\n  "Grace","said ""goodbye"""\n::|csv|' },
           { label: 'TSV', value: '|tsv|::\n  name\tcity\n  Ada Lovelace\tLondon\n  Grace Hopper\tNew York\n::|tsv|' },
           { label: 'JSON', value: '|json|:\n  {"name":"Ada","active":true,"scores":[1,null]}\n:|json|' },

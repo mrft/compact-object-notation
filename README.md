@@ -22,7 +22,7 @@ objects, arrays, matrices, and JSON, JSONL, CSV, and TSV containers.
 
 ## 🎮 Try it online
 
-Test de CON grammar live in de browser:
+Test the CON grammar live in the browser:
 
 [▶ Open playground](https://mrft.github.io/compact-object-notation/)
 

@@ -1,7 +1,7 @@
 # Compact Object Notation
 
 Compact Object Notation (CON) is a whitespace-oriented notation for writing
-objects, arrays, matrices, CSV/TSV containers, and scalar values.
+objects, arrays, matrices, and JSON, JSONL, CSV, and TSV containers.
 
 > CON uses whitespace as a natural separator, so data can be written with fewer quotes and no commas.
 
@@ -19,6 +19,14 @@ objects, arrays, matrices, CSV/TSV containers, and scalar values.
 ```
 
 > Only | : \` are used, all the other characters can be freely used anywhere
+
+## 🎮 Try it online
+
+Test de CON grammar live in de browser:
+
+[▶ Open playground](https://mrft.github.io/compact-object-notation/)
+
+Write CON on the left and see the parsed JSON on the right. There are two tabs: **Test parser** (CON → JSON) and **Test stringifier** (JS object → CON).
 
 ## Intro
 
@@ -38,13 +46,6 @@ CON uses pipe-based delimiters instead of square brackets. Square brackets are
 ordinary data characters, so bracketed text can be included without being
 interpreted as CON structure.
 
-## 🎮 Try it online
-
-Test de CON grammar live in de browser:
-
-[▶ Open playground](https://mrft.github.io/compact-object-notation/)
-
-Write CON on the left and see the parsed JSON on the right. There are two tabs: **Test parser** (CON → JSON) and **Test stringifier** (JS object → CON).
 
 ## Syntax
 
@@ -56,6 +57,8 @@ Write CON on the left and see the parsed JSON on the right. There are two tabs: 
 | `\|csv\|::` / `::\|csv\|`             | Start and end comma-separated rows; the first row supplies object keys.                   |
 | `\|tsv\|:` / `:\|tsv\|`               | Start and end tab-separated rows parsed as arrays of strings.                             |
 | `\|tsv\|::` / `::\|tsv\|`             | Start and end tab-separated rows; the first row supplies object keys.                     |
+| `\|json\|:` / `:\|json\|`             | Start and end one standard JSON value.                                                    |
+| `\|jsonl\|:` / `:\|jsonl\|`           | Start and end JSON Lines; each non-empty line becomes an array item.                      |
 | `:key:`                               | Delimit a key in an object.                                                               |
 | `\|\|:` / `:\|\|`                     | Start and end a 2D array or matrix.                                                       |
 | `\|true\|` / `\|false\|` / `\|null\|` | Boolean and null literals.                                                                |
@@ -221,6 +224,30 @@ This parses to:
   ["", "", ""]
 ]
 ```
+
+### JSON and JSON Lines
+
+Wrap one standard JSON value in `|json|:` and `:|json|`. JSON objects, arrays,
+strings, numbers, booleans, and `null` retain their normal JSON types:
+
+```con
+|json|:
+{"name":"Ada","active":true,"scores":[1,null]}
+:|json|
+```
+
+Use `|jsonl|:` and `:|jsonl|` for JSON Lines. Each non-empty line must contain
+one complete JSON value, and the result is an array:
+
+```con
+|jsonl|:
+{"event":"login","user":"Ada"}
+{"event":"logout","user":"Grace"}
+:|jsonl|
+```
+
+Blank lines in a JSONL container are ignored. Both container forms can be used
+as values inside CON objects and arrays.
 
 ### CSV and TSV Containers
 

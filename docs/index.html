@@ -126,6 +126,11 @@
       4\t5\t6
       hello "world"\t...\tgoodbye
     :|tsv|
+  :JSON value: |json|: {"name":"Ada","active":true,"scores":[1,null]} :|json|
+  :JSON Lines: |jsonl|:
+      {"event":"login","user":"Ada"}
+      {"event":"logout","user":"Grace"}
+    :|jsonl|
 ::|`;
 
     const defaultJs = `{
@@ -146,6 +151,11 @@
   "users": [
     { "naam": "Ada", "email": "ada@example.com", "isAdmin": true },
     { "naam": "Grace", "email": "grace@example.com", "isAdmin": false }
+  ],
+  "JSON value": { "name": "Ada", "active": true, "scores": [1, null] },
+  "JSON Lines": [
+    { "event": "login", "user": "Ada" },
+    { "event": "logout", "user": "Grace" }
   ]
 }`;
 
@@ -218,6 +228,8 @@
           { label: 'Standaard', value: defaultCon },
           { label: 'CSV', value: '|csv|::\n  "name","note"\n  "Ada","said ""hello"""\n  "Grace","said ""goodbye"""\n::|csv|' },
           { label: 'TSV', value: '|tsv|::\n  name\tcity\n  Ada Lovelace\tLondon\n  Grace Hopper\tNew York\n::|tsv|' },
+          { label: 'JSON', value: '|json|:\n  {"name":"Ada","active":true,"scores":[1,null]}\n:|json|' },
+          { label: 'JSONL', value: '|jsonl|:\n  {"event":"login","user":"Ada"}\n  {"event":"logout","user":"Grace"}\n:|jsonl|' },
           { label: 'Table', value: '|||::\n  name profile tags\n  Ada |:: :city: London :active: |true| ::| |: author engineer :|\n  Grace |:: :city: New York :active: |false| ::| |: compiler pioneer :|\n::|||' },
           { label: 'Array', value: '|: red green blue 10 |false| :|' },
           { label: 'Object', value: '|:: :name: Ada :active: |true| ::|' },

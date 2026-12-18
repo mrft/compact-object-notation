@@ -197,6 +197,8 @@ Value
   = Object
   / Table
   / Matrix
+  / JsonContainer
+  / JsonLinesContainer
   / CsvObject
   / CsvArray
   / TsvObject
@@ -256,6 +258,8 @@ ObjectValue
   = Object
   / Table
   / Matrix
+  / JsonContainer
+  / JsonLinesContainer
   / CsvObject
   / CsvArray
   / TsvObject
@@ -332,6 +336,29 @@ TableRow
 
 TableEnd
   = "::|||" Boundary
+
+JsonContainer
+  = "|json|:" content:JsonContent ":|json|" Boundary {
+      return JSON.parse(content);
+    }
+
+JsonLinesContainer
+  = "|jsonl|:" content:JsonContent ":|jsonl|" Boundary {
+      return content.split(/\r\n|\r|\n/)
+        .filter(function(line) { return line.trim().length > 0; })
+        .map(function(line) { return JSON.parse(line); });
+    }
+
+JsonContent
+  = text:$((JsonString / !JsonContainerEnd .)*) {
+      return text;
+    }
+
+JsonString
+  = '"' ('\\' . / !'"' .)* '"'
+
+JsonContainerEnd
+  = (":|jsonl|" / ":|json|") Boundary
 
 CsvObject
   = "|csv|::" content:DelimitedContent "::|csv|" Boundary {

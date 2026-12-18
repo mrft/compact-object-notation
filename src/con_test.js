@@ -168,6 +168,40 @@ line two",plain
       value4\tvalue5\tvalue6
     ::|tsv|`), [ { col1: "value1", col2: "value2", col3: "value3" }, { col1: "value4", col2: "value5", col3: "value6" } ]);
   });
+
+  await t.step("parses JSON containers", () => {
+    deepStrictEqual(
+      parse(`|json|:
+{"name":"Ada","active":true,"scores":[1,null]}
+:|json|`),
+      { name: "Ada", active: true, scores: [1, null] },
+    );
+    strictEqual(
+      parse('|json|: "contains :|json| marker" :|json|'),
+      "contains :|json| marker",
+    );
+    deepStrictEqual(
+      parse('|:: :payload: |json|: {"key": [1, 2]} :|json| ::|'),
+      { payload: { key: [1, 2] } },
+    );
+    throws(() => parse("|json|: {invalid} :|json|"), SyntaxError);
+  });
+
+  await t.step("parses JSONL containers as arrays of values", () => {
+    deepStrictEqual(parse(`|jsonl|:
+{"name":"Ada"}
+{"name":"Grace"}
+:|jsonl|`), [
+      { name: "Ada" },
+      { name: "Grace" },
+    ]);
+    deepStrictEqual(parse(`|jsonl|:
+true
+42
+["text", null]
+:|jsonl|`), [true, 42, ["text", null]]);
+    deepStrictEqual(parse("|jsonl|:\n \n:|jsonl|"), []);
+  });
 });
 
 Deno.test(

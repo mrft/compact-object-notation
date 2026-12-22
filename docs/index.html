@@ -116,9 +116,9 @@
       \`\` \`\` \`\`
     :|||
   :users table: |||::
-      name   email              isAdmin
-      Ada    ada@example.com    |true|
-      Grace  grace@example.com  |false|
+      :name:  :email:            :isAdmin:
+      Ada     ada@example.com    |true|
+      Grace   grace@example.com  |false|
     ::|||
   :csv as 2D array: |csv|:
       "1","2","3"
@@ -239,7 +239,7 @@
           { label: 'TSV', value: '|tsv|::\n  name\tcity\n  Ada Lovelace\tLondon\n  Grace Hopper\tNew York\n::|tsv|' },
           { label: 'JSON', value: '|json|:\n  {"name":"Ada","active":true,"scores":[1,null]}\n:|json|' },
           { label: 'JSONL', value: '|jsonl|:\n  {"event":"login","user":"Ada"}\n  {"event":"logout","user":"Grace"}\n:|jsonl|' },
-          { label: 'Table', value: '|||::\n  name profile tags\n  Ada |:: :city: London :active: |true| ::| |: author engineer :|\n  Grace |:: :city: New York :active: |false| ::| |: compiler pioneer :|\n::|||' },
+          { label: 'Table', value: '|||::\n  :name: :profile: :tags:\n  Ada |:: :city: London :active: |true| ::| |: author engineer :|\n  Grace |:: :city: New York :active: |false| ::| |: compiler pioneer :|\n::|||' },
           { label: 'Array', value: '|: red green blue 10 |false| :|' },
           { label: 'Object', value: '|:: :name: Ada :active: |true| ::|' },
           { label: 'Backtick', value: '|: `text with spaces` `` ` leading and trailing ` :|' },

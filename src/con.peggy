@@ -320,13 +320,18 @@ MatrixCell
 
 Table
   = "|||::" Newline rows:(
-      first:TableRow
+      first:TableHeaderRow
       rest:(Newline row:TableRow { return row; })*
       {
-        return [first].concat(rest);
+        return [first, ...rest];
       }
-    )? Newline? HWS "::|||" Boundary {
+    ) Newline? HWS "::|||" Boundary {
       return makeTable(rows || []);
+    }
+
+TableHeaderRow
+  = HWS !TableEnd first:Key rest:(HWS1 key:Key { return key; })* HWS {
+      return [first].concat(rest);
     }
 
 TableRow
@@ -410,7 +415,7 @@ BareArrayValue
     }
 
 ReservedToken
-  = ("|:" / ":|" / "|::" / "::|") Boundary
+  = ("|:" / ":|" / "|::" / "::|" / "|||::" / "::|||") Boundary
   / "`"
 
 BacktickString

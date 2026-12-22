@@ -93,7 +93,7 @@ Deno.test("[parse]", async (t) => {
 
   await t.step("parses tables with nested CON values", () => {
     const table = `|||::
-name profile tags
+:name: :profile: :tags:
 Ada |:: :city: London :active: |true| ::| |: author engineer :|
 ::|||`;
     const rows = [{
@@ -104,6 +104,28 @@ Ada |:: :city: London :active: |true| ::| |: author engineer :|
 
     deepStrictEqual(parse(table), rows);
     deepStrictEqual(parse(`|:: :records: ${table} ::|`), { records: rows });
+  });
+
+  await t.step("rejects table headers without colons", () => {
+    const table = `|||::
+name profile tags
+Ada |:: :city: London :active: |true| ::| |: author engineer :|
+::|||`;
+    throws(() => parse(table));
+  });
+
+  await t.step("parses tables with backtick-quoted headers", () => {
+    const table = `|||::
+:name: :\`first name\`: :\`city: town\`:
+Ada \`Ada Lovelace\` London
+::|||`;
+    const rows = [{
+      name: "Ada",
+      "first name": "Ada Lovelace",
+      "city: town": "London",
+    }];
+
+    deepStrictEqual(parse(table), rows);
   });
 
   await t.step("parses delimited containers and matrices as object values", () => {

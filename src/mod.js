@@ -112,7 +112,7 @@ function stringifyReadableContainer(value, ancestors, indent) {
       if (isReadableTable(value)) {
         const headers = Object.keys(value[0]);
         const rows = [
-          headers.map((header) => stringifyString(header)).join(" "),
+          headers.map((header) => stringifyKey(header)).join(" "),
           ...value.map((row) =>
             headers.map((header) =>
               stringifyValue(row[header], header, ancestors, "array", "single-line", 0)

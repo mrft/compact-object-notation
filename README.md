@@ -324,11 +324,15 @@ whitespace-separated and use CON value syntax, so nested objects and arrays can
 appear directly in a cell. Unlike CSV and TSV, tables do not use quoted,
 delimiter-separated fields.
 
+Table keys must be wrapped in colons (`:name:`), just like object keys. This
+makes them visually distinct from values and allows keys with spaces or special
+characters using backticks (`` :`first name`: ``).
+
 ```con
 |||::
-  name profile tags
-  Ada |:: :city: London :active: |true| ::| |: author engineer :|
-  Grace |:: :city: New York :active: |false| ::| |: compiler pioneer :|
+  :name:  :profile:                                 :tags:
+  Ada     |:: :city: London :active: |true| ::|     |: author engineer :|
+  Grace   |:: :city: New York :active: |false| ::|  |: compiler pioneer :|
 ::|||
 ```
 

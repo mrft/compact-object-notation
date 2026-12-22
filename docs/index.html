@@ -30,6 +30,7 @@
     .btn-example:hover { background: #e0e0e0; }
 
     .example-grid { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .mode-select { padding: 0.35rem 0.6rem; border: 1px solid #bbb; border-radius: 3px; background: #fff; color: #333; font-size: 0.85rem; }
   </style>
 </head>
 <body>
@@ -58,7 +59,13 @@
       <div class="panel">
         <div class="panel-header">
           <span id="output-label">Parsed JSON</span>
-          <button class="btn-parse" id="btn-parse" onclick="runParse()">Parsen</button>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <select class="mode-select" id="stringify-mode" onchange="runParse()" hidden>
+              <option value="single-line">Single-line</option>
+              <option value="readable">Readable</option>
+            </select>
+            <button class="btn-parse" id="btn-parse" onclick="runParse()">Parsen</button>
+          </div>
         </div>
         <div class="panel-content" id="output-container"></div>
       </div>
@@ -221,6 +228,7 @@
       document.getElementById('editor-label').textContent = mode === 'parser' ? 'CON input' : 'JS object input';
       document.getElementById('output-label').textContent = mode === 'parser' ? 'Parsed JSON' : 'CON output';
       document.getElementById('btn-parse').textContent = mode === 'parser' ? 'Parse' : 'Stringify';
+      document.getElementById('stringify-mode').hidden = mode !== 'stringifier';
       document.getElementById('example-buttons').innerHTML = '';
 
       if (mode === 'parser') {
@@ -261,7 +269,8 @@
           setOutput(JSON.stringify(result, null, 2), 'json');
         } else {
           const jsObj = JSON.parse(input);
-          result = window.stringifyCon(jsObj);
+          const stringifyMode = document.getElementById('stringify-mode').value;
+          result = window.stringifyCon(jsObj, { mode: stringifyMode });
           setOutput(result === undefined ? 'undefined' : result, 'plaintext');
         }
       } catch (e) {

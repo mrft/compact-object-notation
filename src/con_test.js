@@ -244,6 +244,33 @@ Deno.test(
     );
 
     await t.step(
+      "supports predictable and readable stringify modes",
+      () => {
+        const value = {
+          matrix: [[1, 2, 3], [4, 5, { key: "value" }]],
+          note: "first line\n  second line\nthird line",
+          ragged: [[1], [2, 3]],
+          users: [
+            { name: "Ada", email: "ada@example.com", isAdmin: true },
+            { name: "Grace", email: "grace@example.com", isAdmin: false },
+          ],
+        };
+
+        strictEqual(
+          stringify(value),
+          stringify(value, { mode: "single-line" }),
+        );
+
+        const readable = stringify(value, { mode: "readable" });
+        strictEqual(readable.includes("|||:\n"), true);
+        strictEqual(readable.includes("|||::\n"), true);
+        strictEqual(readable.includes("```\n"), true);
+        deepStrictEqual(parse(readable), value);
+        throws(() => stringify(value, { mode: "pretty" }), RangeError);
+      },
+    );
+
+    await t.step(
       "handles empty containers",
       () => {
         deepStrictEqual(parse(stringify({})), {});
